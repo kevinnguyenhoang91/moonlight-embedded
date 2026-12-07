@@ -4,10 +4,10 @@
 FROM debian:bullseye
 
 ARG FFMPEG_VERSION=7.1.1
-ARG OPENSSL_VERSION=3.5.9
+ARG OPENSSL_VERSION=3.5.10
 # From the openssl/openssl GitHub release; verify against the .asc signature
 # (OpenSSL, B146647E45A7B33947AB226B2A2C87D161692D40) when bumping.
-ARG OPENSSL_SHA256=603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a
+ARG OPENSSL_SHA256=809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
 ARG CURL_VERSION=8.23.0
 # From https://curl.se/download/curl-${CURL_VERSION}.tar.xz; verify against the .asc
 # signature (Daniel Stenberg, 27EDEAF22F3ABCEB50DB9A125CC908FDB71E12C2) when bumping.
