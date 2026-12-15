@@ -8,10 +8,10 @@ ARG OPENSSL_VERSION=3.5.10
 # From the openssl/openssl GitHub release; verify against the .asc signature
 # (OpenSSL, B146647E45A7B33947AB226B2A2C87D161692D40) when bumping.
 ARG OPENSSL_SHA256=809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
-ARG CURL_VERSION=8.23.0
+ARG CURL_VERSION=8.24.0
 # From https://curl.se/download/curl-${CURL_VERSION}.tar.xz; verify against the .asc
 # signature (Daniel Stenberg, 27EDEAF22F3ABCEB50DB9A125CC908FDB71E12C2) when bumping.
-ARG CURL_SHA256=8dadd7d2536a314f982ad05a651b713f426bf7d02cc2c76cffb9796f2218e6c5
+ARG CURL_SHA256=fc2186817a3966cc99567da5d7284bcd5ed0538d654a634f666ebeeeebe4b174
 
 ENV DEBIAN_FRONTEND=noninteractive
 
