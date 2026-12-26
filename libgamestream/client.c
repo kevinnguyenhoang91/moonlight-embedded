@@ -58,6 +58,11 @@ const char* gs_error;
 
 #define UUID_STRLEN 37
 
+#define HTTP_SHORT_TIMEOUT_MS 10000
+#define HTTP_CANCEL_TIMEOUT_MS 30000
+#define HTTP_LAUNCH_TIMEOUT_MS 0
+#define HTTP_PAIR_PIN_TIMEOUT_MS 0
+
 static int mkdirtree(const char* directory) {
   char buffer[PATH_MAX];
   char* p = buffer;
@@ -186,7 +191,7 @@ static int load_serverinfo(PSERVER_DATA server, bool https) {
     ret = GS_OUT_OF_MEMORY;
     goto cleanup;
   }
-  if (http_request(url, data) != GS_OK) {
+  if (http_request_timeout(url, HTTP_SHORT_TIMEOUT_MS, data) != GS_OK) {
     ret = GS_IO_ERROR;
     goto cleanup;
   }
@@ -417,7 +422,7 @@ int gs_unpair(PSERVER_DATA server) {
   uuid_generate_random(uuid);
   uuid_unparse(uuid, uuid_str);
   snprintf(url, sizeof(url), "http://%s:%u/unpair?uniqueid=%s&uuid=%s", server->serverInfo.address, server->httpPort, unique_id, uuid_str);
-  ret = http_request(url, data);
+  ret = http_request_timeout(url, HTTP_SHORT_TIMEOUT_MS, data);
 
   http_free_data(data);
   return ret;
@@ -454,7 +459,9 @@ int gs_pair(PSERVER_DATA server, char* pin) {
   data = http_create_data();
   if (data == NULL)
     return GS_OUT_OF_MEMORY;
-  else if ((ret = http_request(url, data)) != GS_OK)
+
+  // The host only responds once the user has entered the PIN, so don't limit this request
+  if ((ret = http_request_timeout(url, HTTP_PAIR_PIN_TIMEOUT_MS, data)) != GS_OK)
     goto cleanup;
 
   if ((ret = xml_status(data->memory, data->size) != GS_OK))
@@ -686,7 +693,7 @@ int gs_applist(PSERVER_DATA server, PAPP_LIST *list) {
   uuid_generate_random(uuid);
   uuid_unparse(uuid, uuid_str);
   snprintf(url, sizeof(url), "https://%s:%u/applist?uniqueid=%s&uuid=%s", server->serverInfo.address, server->httpsPort, unique_id, uuid_str);
-  if (http_request(url, data) != GS_OK)
+  if (http_request_timeout(url, HTTP_SHORT_TIMEOUT_MS, data) != GS_OK)
     ret = GS_IO_ERROR;
   else if (xml_status(data->memory, data->size) == GS_ERROR)
     ret = GS_ERROR;
@@ -745,7 +752,9 @@ int gs_start_app(PSERVER_DATA server, STREAM_CONFIGURATION *config, int appId, b
            server->serverInfo.address, server->httpsPort, server->currentGame ? "resume" : "launch", unique_id, uuid_str, appId, config->width, config->height, fps, sops, rikey_hex, rikeyid, localaudio, surround_info, gamepad_mask, gamepad_mask,
            (config->supportedVideoFormats & VIDEO_FORMAT_MASK_10BIT) ? "&hdrMode=1&clientHdrCapVersion=0&clientHdrCapSupportedFlagsInUint32=0&clientHdrCapMetaDataId=NV_STATIC_METADATA_TYPE_1&clientHdrCapDisplayData=0x0x0x0x0x0x0x0x0x0x0" : "",
            LiGetLaunchUrlQueryParameters());
-  if ((ret = http_request(url, data)) == GS_OK)
+  // /launch and /resume may wait on slow game startup or host prep commands,
+  // so rely on the 5s connect timeout instead of a request timeout.
+  if ((ret = http_request_timeout(url, HTTP_LAUNCH_TIMEOUT_MS, data)) == GS_OK)
     server->currentGame = appId;
   else
     goto cleanup;
@@ -790,7 +799,7 @@ int gs_quit_app(PSERVER_DATA server) {
   uuid_generate_random(uuid);
   uuid_unparse(uuid, uuid_str);
   snprintf(url, sizeof(url), "https://%s:%u/cancel?uniqueid=%s&uuid=%s", server->serverInfo.address, server->httpsPort, unique_id, uuid_str);
-  if ((ret = http_request(url, data)) != GS_OK)
+  if ((ret = http_request_timeout(url, HTTP_CANCEL_TIMEOUT_MS, data)) != GS_OK)
     goto cleanup;
 
   if ((ret = xml_status(data->memory, data->size)) != GS_OK)
