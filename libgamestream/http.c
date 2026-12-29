@@ -24,6 +24,9 @@
 #include <string.h>
 #include <curl/curl.h>
 
+#define HTTP_CONNECT_TIMEOUT_MS 5000L
+#define HTTP_DEFAULT_TIMEOUT_MS 30000L
+
 static CURL *curl;
 
 static bool debug;
@@ -69,17 +72,21 @@ int http_init(const char* keyDirectory, int logLevel) {
   curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0L);
   curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, _write_curl);
   curl_easy_setopt(curl, CURLOPT_FAILONERROR, 1L);
+  curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 0L);
+  curl_easy_setopt(curl, CURLOPT_MAXREDIRS, 0L);
+  curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
   curl_easy_setopt(curl, CURLOPT_SSL_SESSIONID_CACHE, 0L);
   // An unreachable address would otherwise block for the OS TCP timeout (minutes).
-  // Only limits connecting: pairing still waits as long as the user needs for the PIN.
-  curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 10L);
+  // Only limits connecting: the total time allowed is set for each request.
+  curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT_MS, HTTP_CONNECT_TIMEOUT_MS);
 
   return GS_OK;
 }
 
-int http_request(char* url, PHTTP_DATA data) {
+int http_request_timeout(char* url, long timeoutMs, PHTTP_DATA data) {
   curl_easy_setopt(curl, CURLOPT_WRITEDATA, data);
   curl_easy_setopt(curl, CURLOPT_URL, url);
+  curl_easy_setopt(curl, CURLOPT_TIMEOUT_MS, timeoutMs);
 #ifdef __FreeBSD__
   curl_easy_setopt(curl, CURLOPT_FORBID_REUSE, 1);
 #endif
@@ -104,10 +111,27 @@ int http_request(char* url, PHTTP_DATA data) {
     return GS_OUT_OF_MEMORY;
   }
 
+  long responseCode = 0;
+  CURLcode infoRes = curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &responseCode);
+  if (infoRes != CURLE_OK) {
+    gs_error = curl_easy_strerror(infoRes);
+    return GS_FAILED;
+  } else if (responseCode >= 300 && responseCode < 400) {
+    gs_error = "HTTP redirects are not allowed";
+    return GS_FAILED;
+  } else if (responseCode < 200 || responseCode >= 400) {
+    gs_error = "Unexpected HTTP status code";
+    return GS_FAILED;
+  }
+
   if (debug)
     printf("Response:\n%s\n\n", data->memory);
 
   return GS_OK;
+}
+
+int http_request(char* url, PHTTP_DATA data) {
+  return http_request_timeout(url, HTTP_DEFAULT_TIMEOUT_MS, data);
 }
 
 void http_cleanup() {
