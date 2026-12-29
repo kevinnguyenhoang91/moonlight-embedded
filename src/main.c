@@ -42,6 +42,7 @@
 #include <client.h>
 #include <discover.h>
 
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdbool.h>
@@ -274,6 +275,10 @@ int main(int argc, char* argv[]) {
   sprintf(host_config_file, "hosts/%s.conf", config.address);
   if (access(host_config_file, R_OK) != -1)
     config_file_parse(host_config_file, &config);
+
+  // libgamestream sets CURLOPT_NOSIGNAL, so libcurl no longer ignores SIGPIPE for us.
+  // Without this, a dropped HTTPS connection can kill the process with older libcurl.
+  signal(SIGPIPE, SIG_IGN);
 
   SERVER_DATA server;
   printf("Connecting to %s...\n", config.address);
