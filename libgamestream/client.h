@@ -25,7 +25,7 @@
 
 #include <stdbool.h>
 
-#define MIN_SUPPORTED_GFE_VERSION 3
+#define MIN_SUPPORTED_GFE_VERSION 7
 #define MAX_SUPPORTED_GFE_VERSION 7
 
 typedef struct _SERVER_DATA {

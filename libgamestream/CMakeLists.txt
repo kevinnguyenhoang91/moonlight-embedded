@@ -3,7 +3,7 @@ set(SO_VERSION 4)
 find_package(LibUUID REQUIRED)
 find_package(Threads REQUIRED)
 find_package(CURL 7.44.0 REQUIRED)
-find_package(OpenSSL 1.1.0 REQUIRED)
+find_package(OpenSSL 1.1.1 REQUIRED)
 find_package(EXPAT REQUIRED)
 
 pkg_check_modules(AVAHI REQUIRED avahi-client)
@@ -35,7 +35,12 @@ target_include_directories(moonlight-common
     ../third_party/moonlight-common-c/enet/include
     ${OPENSSL_INCLUDE_DIR}
     ${EXPAT_INCLUDE_DIRS})
-target_link_libraries(moonlight-common PRIVATE ${OPENSSL_CRYPTO_LIBRARY} ${EXPAT_LIBRARIES} ${CMAKE_THREAD_LIBS_INIT})
+target_link_libraries(moonlight-common PRIVATE ${EXPAT_LIBRARIES} ${CMAKE_THREAD_LIBS_INIT})
+# A static OpenSSL must end up in the process only once: libgamestream links it
+# and moonlight-common resolves its libssl/libcrypto symbols from there.
+if (NOT OPENSSL_USE_STATIC_LIBS)
+  target_link_libraries(moonlight-common PRIVATE ${OPENSSL_LIBRARIES})
+endif()
 target_link_libraries(gamestream ${CURL_LIBRARIES} ${OPENSSL_LIBRARIES} ${EXPAT_LIBRARIES} ${AVAHI_LIBRARIES} ${LibUUID_LIBRARIES})
 
 target_link_libraries(gamestream ${CMAKE_THREAD_LIBS_INIT} ${CMAKE_DL_LIBS})
