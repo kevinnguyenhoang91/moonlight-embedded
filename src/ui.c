@@ -738,8 +738,15 @@ static bool job_start(bool pair, bool quiet) {
   job.key_dir = base_config->key_dir;
   job.debug_level = base_config->debug_level;
   job.unsupported = base_config->unsupported;
-  for (int i = 0; i < 4; i++)
-    job.pin[i] = '0' + rand() % 10;
+  if (pair) {
+    char* pin = LiGeneratePairingPin();
+    if (pin == NULL) {
+      snprintf(panel_body, sizeof(panel_body), "Can't generate a pairing PIN");
+      return false;
+    }
+    snprintf(job.pin, sizeof(job.pin), "%s", pin);
+    LiFreePairingPin(pin);
+  }
 
   SDL_AtomicSet(&job_done, 0);
   worker = SDL_CreateThread(job_main, "ui-network", &job);
